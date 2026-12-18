@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme-choice="dark" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Saurabh Jaju — Senior Software Engineer at Emirates in Dubai. Java, Spring, AI Agents and MCP. Drag and throw the portfolio cards, or switch to the list view.">
+<title>Saurabh Jaju — Kinetic Portfolio</title>
+<style>
+  /* ---------- Theme tokens ---------- */
+  :root{
+    --radius:20px; --max:1180px; --tap:48px;
+    --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Arabic",Arial,sans-serif;
+  }
+  html[data-theme="dark"]{
+    --bg:#0b1020; --bg2:#131a33; --surface:#171f3d; --surface2:#1e2950;
+    --text:#f4f6ff; --muted:#b9c2e4; --border:#33406e;
+    --accent:#ffb020; --on-accent:#1a1200; --accent2:#38e1c6;
+    --danger:#ff8a8a; --focus:#7dd3fc; --shadow:0 18px 44px rgba(0,0,0,.45);
+    --stage-grid:rgba(255,255,255,.055);
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6fc; --bg2:#e7ecfa; --surface:#ffffff; --surface2:#eef2ff;
+    --text:#141b33; --muted:#44507a; --border:#c3cdea;
+    --accent:#8a5200; --on-accent:#ffffff; --accent2:#00695c;
+    --danger:#b3261e; --focus:#005fcc; --shadow:0 18px 40px rgba(30,45,110,.18);
+    --stage-grid:rgba(20,35,90,.07);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:var(--font); color:var(--text); line-height:1.55;
+    background:
+      radial-gradient(900px 480px at 12% -8%, var(--bg2), transparent 60%),
+      radial-gradient(800px 460px at 105% 0%, var(--bg2), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:var(--max); margin:0 auto; padding:20px clamp(16px,4vw,36px) 56px}
+  p,li,.lede{max-width:65ch} /* UX rule 10: readable line lengths */
+  a{color:var(--accent2); font-weight:700}
+  :focus-visible{outline:3px solid var(--focus); outline-offset:3px; border-radius:8px}
+
+  /* ---------- Header / controls ---------- */
+  header.top{display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between}
+  .brand{font-weight:900; letter-spacing:.02em; font-size:1.05rem}
+  .brand span{color:var(--accent)}
+  h1{font-size:clamp(2rem,6vw,3.6rem); line-height:1.05; margin:.35rem 0 .4rem; max-width:16ch}
+  .lede{color:var(--muted); font-size:clamp(1rem,2.4vw,1.15rem); margin:0}
+  .controls{
+    display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-end;
+    margin:22px 0 14px; padding:16px; border:1px solid var(--border);
+    border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow);
+  }
+  .field{display:flex; flex-direction:column; gap:6px} /* UX rule 2: label above field */
+  .field label,.field .field-label{font-size:.82rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted)}
+  select,input[type="search"]{
+    min-height:var(--tap); min-width:48px; padding:10px 14px; font:inherit;
+    color:var(--text); background:var(--surface2); border:1.5px solid var(--border); border-radius:12px;
+  }
+  input[type="search"]{min-width:min(260px,72vw)}
+  .seg{display:flex; gap:8px; flex-wrap:wrap}
+  button{
+    min-height:var(--tap); min-width:var(--tap); padding:10px 18px; font:inherit; font-weight:800;
+    color:var(--text); background:var(--surface2); border:1.5px solid var(--border);
+    border-radius:999px; cursor:pointer;
+  }
+  button:hover{border-color:var(--accent2)}
+  /* UX rule 6: selected state is never colour alone — check mark + underline + pressed state */
+  button[aria-pressed="true"]{background:var(--accent); color:var(--on-accent); border-color:var(--accent); text-decoration:underline; text-underline-offset:4px}
+  button[aria-pressed="true"]::before{content:"✓ "}
+  button:disabled{opacity:.55; cursor:not-allowed; text-decoration:none}
+  .hint{font-size:.85rem; color:var(--muted); margin:6px 2px 0; max-width:34ch}
+  .spacer{flex:1 1 24px}
+  /* UX rule 1: the primary action keeps one consistent position (end of the control bar) */
+  .primary{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+  /* UX rule 7: destructive/reset action is visually and spatially separated from the primary action */
+  .reset-zone{border-inline-start:2px dashed var(--border); padding-inline-start:18px; margin-inline-start:6px}
+  .reset{background:transparent; color:var(--danger); border-color:var(--danger)}
+
+  .progress-row{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin:6px 2px 14px}
+  .progress-row .p-label{font-weight:800}
+  progress{width:min(320px,70vw); height:16px; accent-color:var(--accent)}
+  .status{color:var(--muted); margin:0}
+
+  /* ---------- Kinetic stage ---------- */
+  .stage{
+    position:relative; height:min(80vh,780px); min-height:560px; overflow:hidden;
+    border:1.5px solid var(--border); border-radius:26px; box-shadow:var(--shadow);
+    background:
+      linear-gradient(var(--stage-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--stage-grid) 1px, transparent 1px),
+      var(--surface);
+    background-size:44px 44px;
+    touch-action:none; /* pointer dragging owns touch gestures inside the stage */
+  }
+  .stage-hint{
+    position:absolute; inset-inline:0; bottom:10px; text-align:center; pointer-events:none;
+    color:var(--muted); font-size:.9rem; padding:0 16px;
+  }
+  .card{
+    position:absolute; top:0; left:0; width:min(300px,84vw); padding:18px;
+    background:var(--surface2); border:1.5px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); cursor:grab; user-select:none; -webkit-user-select:none;
+    will-change:transform;
+  }
+  .card:active{cursor:grabbing}
+  .card.dragging{border-color:var(--accent); z-index:30 !important}
+  .card .tag{
+    display:inline-block; font-size:.72rem; font-weight:900; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--on-accent); background:var(--accent); border-radius:999px; padding:4px 10px; margin-bottom:10px;
+  }
+  .card h2{font-size:1.28rem; line-height:1.2; margin:0 0 8px}
+  .card p{color:var(--muted); margin:0 0 12px; font-size:.96rem}
+  .card .big{font-size:2.2rem; font-weight:900; line-height:1; color:var(--accent)}
+  .card a.card-link{
+    display:inline-flex; align-items:center; min-height:var(--tap); padding:8px 4px;
+  }
+  .card .explored{
+    display:none; margin-inline-start:10px; font-size:.8rem; font-weight:900; color:var(--accent2);
+  }
+  .card.seen .explored{display:inline}
+  .card.seen{border-color:var(--accent2)}
+
+  /* ---------- List alternative (accessibility) ---------- */
+  .stage.list{
+    height:auto; min-height:0; overflow:visible; touch-action:auto;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));
+    gap:16px; padding:18px; background:var(--surface);
+  }
+  .stage.list .card{position:static; width:auto; transform:none !important; cursor:default}
+  .stage.list .stage-hint{display:none}
+
+  .empty{
+    display:none; margin-top:16px; padding:22px; border:1.5px dashed var(--border);
+    border-radius:var(--radius); background:var(--surface); text-align:center;
+  }
+  .empty.show{display:block}
+  .empty p{margin:0 auto 14px; color:var(--muted)}
+  footer{margin-top:30px; color:var(--muted); font-size:.92rem}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+  @media (max-width:640px){
+    .stage{min-height:720px; height:88vh}
+    .reset-zone{border-inline-start:none; padding-inline-start:0; margin-inline-start:0; width:100%}
+    .controls{align-items:stretch}
+  }
+  /* Reduced motion: no smooth scroll, no throw inertia (handled in JS), no transitions */
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">Saurabh <span>Jaju</span> · CodeWithJazz</div>
+      <h1 data-i18n="h1">Throw my portfolio around.</h1>
+      <p class="lede" data-i18n="lede">Senior Software Engineer at Emirates, Dubai — 10+ years building with Java, Spring, AI Agents and MCP. Grab a card, drag it, and let it fly. Prefer calm? Switch to the list view.</p>
+    </div>
+  </header>
+
+  <!-- Controls: labels above every field (UX rule 2) -->
+  <section class="controls" aria-label="Display controls" data-i18n-aria="controlsLabel">
+    <div class="field">
+      <label for="lang" data-i18n="language">Language</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="ar">العربية (Arabic)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <span class="field-label" id="theme-label" data-i18n="theme">Theme</span>
+      <div class="seg" role="group" aria-labelledby="theme-label">
+        <button type="button" data-theme-btn="dark" aria-pressed="true" data-i18n="dark">Dark</button>
+        <button type="button" data-theme-btn="system" aria-pressed="false" data-i18n="system">System</button>
+        <button type="button" data-theme-btn="light" aria-pressed="false" data-i18n="day">Day</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label" id="view-label" data-i18n="view">View</span>
+      <div class="seg" role="group" aria-labelledby="view-label">
+        <button type="button" data-view-btn="kinetic" aria-pressed="true" data-i18n="kinetic">Kinetic</button>
+        <button type="button" data-view-btn="list" aria-pressed="false" data-i18n="list">List</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="filter" data-i18n="filterLabel">Filter cards</label>
+      <input id="filter" type="search" autocomplete="off" data-i18n-ph="filterPh" placeholder="Try: Beacon, Java, LeetCode…">
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- Primary action: always in this same spot (UX rule 1) -->
+    <div class="field">
+      <span class="field-label" aria-hidden="true">&nbsp;</span>
+      <button type="button" class="primary" id="shuffle" data-i18n="shuffle">Scatter cards</button>
+    </div>
+
+    <!-- Destructive/reset action: separated from the primary action (UX rule 7) -->
+    <div class="field reset-zone">
+      <span class="field-label" aria-hidden="true">&nbsp;</span>
+      <button type="button" class="reset" id="reset" aria-describedby="reset-hint" data-i18n="reset">Reset layout</button>
+      <!-- UX rule 9: when Reset is disabled, this hint explains why -->
+      <p class="hint" id="reset-hint"></p>
+    </div>
+  </section>
+
+  <!-- UX rule 5: visible progress through the cards -->
+  <div class="progress-row">
+    <span class="p-label" data-i18n="progressLabel">Cards explored</span>
+    <progress id="progress" max="8" value="0" aria-label="Cards explored" data-i18n-aria="progressLabel"></progress>
+    <span id="progress-text">0 / 8</span>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <main>
+    <div class="stage" id="stage" aria-label="Draggable portfolio cards. Use arrow keys on a focused card to move it, or switch to list view." data-i18n-aria="stageLabel">
+      <!-- Cards are positioned by JS in kinetic view; in list view they flow as a normal grid. -->
+
+      <article class="card" tabindex="0" data-search="saurabh jaju about emirates dubai senior software engineer" data-x="0.03" data-y="0.04">
+        <span class="tag" data-i18n="tAbout">About</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2>Saurabh Jaju</h2>
+        <p data-i18n="dAbout">Senior Software Engineer at Emirates, based in Dubai. 10+ years of engineering across the UAE and India.</p>
+      </article>
+
+      <article class="card" tabindex="0" data-search="beacon project ai triage mcp live app" data-x="0.36" data-y="0.03">
+        <span class="tag" data-i18n="tProject">Live project</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2>Beacon</h2>
+        <p data-i18n="dBeacon">An AI-assisted triage prototype with an MCP interface — built, shipped and live on the web.</p>
+        <a class="card-link" href="https://beacon-ctm.pages.dev/" target="_blank" rel="noopener" data-i18n="openBeacon">Open Beacon ↗</a>
+      </article>
+
+      <article class="card" tabindex="0" data-search="vaultfind documents privacy local first secure app" data-x="0.68" data-y="0.05">
+        <span class="tag" data-i18n="tProject">Live project</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2>VaultFind</h2>
+        <p data-i18n="dVault">Secure document intelligence that is local-first: your documents never leave your device.</p>
+        <a class="card-link" href="https://vaultfind.pages.dev/" target="_blank" rel="noopener" data-i18n="openVault">Open VaultFind ↗</a>
+      </article>
+
+      <article class="card" tabindex="0" data-search="java spring backend api enterprise" data-x="0.05" data-y="0.42">
+        <span class="tag" data-i18n="tStack">Core stack</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2>Java &amp; Spring</h2>
+        <p data-i18n="dJava">A decade of enterprise Java and Spring — APIs, legacy modernisation and systems that have to stay up.</p>
+      </article>
+
+      <article class="card" tabindex="0" data-search="ai agents mcp model context protocol automation" data-x="0.38" data-y="0.40">
+        <span class="tag" data-i18n="tFocus">Current focus</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2 data-i18n="hAgents">AI Agents &amp; MCP</h2>
+        <p data-i18n="dAgents">Building practical AI agents and Model Context Protocol tools that connect models to real systems.</p>
+      </article>
+
+      <article class="card" tabindex="0" data-search="leetcode dsa algorithms 330 problems java solutions" data-x="0.70" data-y="0.42">
+        <span class="tag" data-i18n="tDsa">Problem solving</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <div class="big">330</div>
+        <h2 data-i18n="hLeet">LeetCode solutions</h2>
+        <p data-i18n="dLeet">330 original Java solutions, all accepted — data structures and algorithms, practised in public.</p>
+      </article>
+
+      <article class="card" tabindex="0" data-search="codewithjazz content linkedin instagram daily posts teaching" data-x="0.20" data-y="0.72">
+        <span class="tag" data-i18n="tContent">Content</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2>CodeWithJazz</h2>
+        <p data-i18n="dCode">Daily engineering content — Java, DSA, SQL, Python/AI and handwritten notes, shared as CodeWithJazz.</p>
+      </article>
+
+      <article class="card" tabindex="0" data-search="github open source connect contact dubai uae india" data-x="0.55" data-y="0.74">
+        <span class="tag" data-i18n="tConnect">Connect</span><span class="explored" data-i18n="explored">✓ Explored</span>
+        <h2 data-i18n="hConnect">Find me on GitHub</h2>
+        <p data-i18n="dConnect">Open-source builds, experiments and the code behind the projects on these cards.</p>
+        <a class="card-link" href="https://github.com/saurabhjaju2418" target="_blank" rel="noopener">github.com/saurabhjaju2418 ↗</a>
+      </article>
+
+      <p class="stage-hint" data-i18n="stageHint">Drag a card and throw it — it will bounce off the walls. Keyboard: Tab to a card, then use the arrow keys.</p>
+    </div>
+
+    <!-- UX rules 3 + 8: empty state explains the problem and guides the next step -->
+    <div class="empty" id="empty">
+      <p data-i18n="emptyText">No cards match that filter. Try a shorter word — for example “Java” or “Beacon” — or clear the filter to see every card again.</p>
+      <button type="button" class="primary" id="clear-filter" data-i18n="clearFilter">Clear filter and show all cards</button>
+    </div>
+  </main>
+
+  <footer>
+    <p data-i18n="footer">Saurabh Jaju · Senior Software Engineer, Emirates · Dubai. This kinetic variant is a playful front door — every card is also available, in order, in the list view above.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================= i18n (EN default; never auto-detected from locale) ================= */
+const I18N = {
+  en: {
+    h1:"Throw my portfolio around.",
+    lede:"Senior Software Engineer at Emirates, Dubai — 10+ years building with Java, Spring, AI Agents and MCP. Grab a card, drag it, and let it fly. Prefer calm? Switch to the list view.",
+    controlsLabel:"Display controls", language:"Language", theme:"Theme", dark:"Dark", system:"System", day:"Day",
+    view:"View", kinetic:"Kinetic", list:"List", filterLabel:"Filter cards", filterPh:"Try: Beacon, Java, LeetCode…",
+    shuffle:"Scatter cards", reset:"Reset layout",
+    resetReady:"Puts every card back in its starting place.",
+    resetDisabledList:"Reset is off in list view — switch to Kinetic to rearrange cards.",
+    resetDisabledHome:"Cards are already in their starting places, so there is nothing to reset.",
+    progressLabel:"Cards explored",
+    stageLabel:"Draggable portfolio cards. Use arrow keys on a focused card to move it, or switch to list view.",
+    stageHint:"Drag a card and throw it — it will bounce off the walls. Keyboard: Tab to a card, then use the arrow keys.",
+    explored:"✓ Explored", tAbout:"About", tProject:"Live project", tStack:"Core stack", tFocus:"Current focus",
+    tDsa:"Problem solving", tContent:"Content", tConnect:"Connect",
+    dAbout:"Senior Software Engineer at Emirates, based in Dubai. 10+ years of engineering across the UAE and India.",
+    dBeacon:"An AI-assisted triage prototype with an MCP interface — built, shipped and live on the web.",
+    openBeacon:"Open Beacon ↗",
+    dVault:"Secure document intelligence that is local-first: your documents never leave your device.",
+    openVault:"Open VaultFind ↗",
+    dJava:"A decade of enterprise Java and Spring — APIs, legacy modernisation and systems that have to stay up.",
+    hAgents:"AI Agents & MCP",
+    dAgents:"Building practical AI agents and Model Context Protocol tools that connect models to real systems.",
+    hLeet:"LeetCode solutions",
+    dLeet:"330 original Java solutions, all accepted — data structures and algorithms, practised in public.",
+    dCode:"Daily engineering content — Java, DSA, SQL, Python/AI and handwritten notes, shared as CodeWithJazz.",
+    hConnect:"Find me on GitHub",
+    dConnect:"Open-source builds, experiments and the code behind the projects on these cards.",
+    emptyText:"No cards match that filter. Try a shorter word — for example “Java” or “Beacon” — or clear the filter to see every card again.",
+    clearFilter:"Clear filter and show all cards",
+    footer:"Saurabh Jaju · Senior Software Engineer, Emirates · Dubai. This kinetic variant is a playful front door — every card is also available, in order, in the list view above.",
+    statusReset:"Layout reset. Every card is back in its starting place.",
+    statusScatter:"Cards scattered. Drag and throw any card.",
+    statusList:"List view on. Cards are in reading order; nothing needs dragging.",
+    statusKinetic:"Kinetic view on. Drag and throw the cards, or use arrow keys on a focused card.",
+    statusFilter:n=> n===1 ? "1 card matches your filter." : n+" cards match your filter."
+  },
+  hi: {
+    h1:"मेरे पोर्टफोलियो को उछालकर देखिए।",
+    lede:"एमिरेट्स, दुबई में सीनियर सॉफ़्टवेयर इंजीनियर — Java, Spring, AI Agents और MCP के साथ 10+ वर्षों का अनुभव। कोई कार्ड पकड़िए, खींचिए और उछाल दीजिए। शांत तरीका चाहिए? सूची दृश्य (List view) चुनिए।",
+    controlsLabel:"प्रदर्शन नियंत्रण", language:"भाषा", theme:"थीम", dark:"डार्क", system:"सिस्टम", day:"दिन",
+    view:"दृश्य", kinetic:"काइनेटिक", list:"सूची", filterLabel:"कार्ड छाँटें", filterPh:"आज़माएँ: Beacon, Java, LeetCode…",
+    shuffle:"कार्ड बिखेरें", reset:"लेआउट रीसेट करें",
+    resetReady:"हर कार्ड को उसकी शुरुआती जगह पर वापस रखता है।",
+    resetDisabledList:"सूची दृश्य में रीसेट बंद है — कार्ड फिर से सजाने के लिए काइनेटिक दृश्य चुनिए।",
+    resetDisabledHome:"कार्ड पहले से ही अपनी शुरुआती जगह पर हैं, इसलिए रीसेट करने को कुछ नहीं है।",
+    progressLabel:"देखे गए कार्ड",
+    stageLabel:"खींचे जा सकने वाले पोर्टफोलियो कार्ड। किसी कार्ड पर ध्यान देकर तीर कुंजियों से उसे हिलाएँ, या सूची दृश्य चुनें।",
+    stageHint:"कार्ड खींचकर उछालिए — वह दीवारों से टकराकर लौटेगा। कीबोर्ड: Tab से कार्ड चुनें, फिर तीर कुंजियाँ दबाएँ।",
+    explored:"✓ देखा गया", tAbout:"परिचय", tProject:"लाइव प्रोजेक्ट", tStack:"मुख्य स्टैक", tFocus:"वर्तमान ध्यान",
+    tDsa:"समस्या-समाधान", tContent:"कंटेंट", tConnect:"जुड़ें",
+    dAbout:"एमिरेट्स में सीनियर सॉफ़्टवेयर इंजीनियर, दुबई में स्थित। UAE और भारत में 10+ वर्षों का इंजीनियरिंग अनुभव।",
+    dBeacon:"MCP इंटरफ़ेस वाला AI-सहायता प्राप्त ट्रायज प्रोटोटाइप — बनाया, भेजा और वेब पर लाइव है।",
+    openBeacon:"Beacon खोलें ↗",
+    dVault:"सुरक्षित दस्तावेज़ इंटेलिजेंस जो लोकल-फ़र्स्ट है: आपके दस्तावेज़ आपके डिवाइस से बाहर नहीं जाते।",
+    openVault:"VaultFind खोलें ↗",
+    dJava:"एंटरप्राइज़ Java और Spring का एक दशक — API, पुराने सिस्टम का आधुनिकीकरण और हमेशा चालू रहने वाले सिस्टम।",
+    hAgents:"AI Agents और MCP",
+    dAgents:"व्यावहारिक AI एजेंट और Model Context Protocol टूल बनाना, जो मॉडल को असली सिस्टम से जोड़ते हैं।",
+    hLeet:"LeetCode समाधान",
+    dLeet:"330 मूल Java समाधान, सभी Accepted — डेटा स्ट्रक्चर और एल्गोरिदम का सार्वजनिक अभ्यास।",
+    dCode:"रोज़ का इंजीनियरिंग कंटेंट — Java, DSA, SQL, Python/AI और हस्तलिखित नोट्स, CodeWithJazz के नाम से।",
+    hConnect:"मुझे GitHub पर खोजें",
+    dConnect:"ओपन-सोर्स बिल्ड, प्रयोग और इन कार्डों के प्रोजेक्ट के पीछे का कोड।",
+    emptyText:"इस फ़िल्टर से कोई कार्ड नहीं मिला। छोटा शब्द आज़माएँ — जैसे “Java” या “Beacon” — या फ़िल्टर साफ़ करके सभी कार्ड फिर देखें।",
+    clearFilter:"फ़िल्टर साफ़ करें और सभी कार्ड दिखाएँ",
+    footer:"Saurabh Jaju · सीनियर सॉफ़्टवेयर इंजीनियर, एमिरेट्स · दुबई। यह काइनेटिक रूप एक मज़ेदार प्रवेश-द्वार है — हर कार्ड ऊपर सूची दृश्य में क्रम से भी उपलब्ध है।",
+    statusReset:"लेआउट रीसेट हो गया। हर कार्ड अपनी शुरुआती जगह पर है।",
+    statusScatter:"कार्ड बिखेर दिए गए। किसी भी कार्ड को खींचकर उछालिए।",
+    statusList:"सूची दृश्य चालू है। कार्ड पढ़ने के क्रम में हैं; कुछ भी खींचने की ज़रूरत नहीं।",
+    statusKinetic:"काइनेटिक दृश्य चालू है। कार्ड खींचकर उछालिए, या चुने हुए कार्ड पर तीर कुंजियाँ इस्तेमाल कीजिए।",
+    statusFilter:n=> n+" कार्ड आपके फ़िल्टर से मेल खाते हैं।"
+  },
+  ar: {
+    h1:"ارمِ ملف أعمالي في كل اتجاه.",
+    lede:"مهندس برمجيات أول في طيران الإمارات، دبي — أكثر من ١٠ سنوات من البناء باستخدام Java وSpring ووكلاء الذكاء الاصطناعي وMCP. امسك بطاقة واسحبها ودعها تطير. تفضّل الهدوء؟ بدّل إلى عرض القائمة.",
+    controlsLabel:"عناصر التحكم في العرض", language:"اللغة", theme:"المظهر", dark:"داكن", system:"النظام", day:"نهاري",
+    view:"العرض", kinetic:"حركي", list:"قائمة", filterLabel:"تصفية البطاقات", filterPh:"جرّب: Beacon أو Java أو LeetCode…",
+    shuffle:"بعثر البطاقات", reset:"إعادة تعيين التخطيط",
+    resetReady:"يعيد كل بطاقة إلى مكانها الأول.",
+    resetDisabledList:"إعادة التعيين متوقفة في عرض القائمة — بدّل إلى العرض الحركي لإعادة ترتيب البطاقات.",
+    resetDisabledHome:"البطاقات في أماكنها الأولى أصلًا، فلا يوجد ما يُعاد تعيينه.",
+    progressLabel:"البطاقات المستكشفة",
+    stageLabel:"بطاقات ملف أعمال قابلة للسحب. استخدم مفاتيح الأسهم على بطاقة محددة لتحريكها، أو بدّل إلى عرض القائمة.",
+    stageHint:"اسحب بطاقة وارمِها — سترتد عن الجدران. لوحة المفاتيح: انتقل بـ Tab إلى بطاقة ثم استخدم مفاتيح الأسهم.",
+    explored:"✓ تم استكشافها", tAbout:"نبذة", tProject:"مشروع مباشر", tStack:"التقنيات الأساسية", tFocus:"التركيز الحالي",
+    tDsa:"حل المشكلات", tContent:"المحتوى", tConnect:"تواصل",
+    dAbout:"مهندس برمجيات أول في طيران الإمارات، مقيم في دبي. أكثر من ١٠ سنوات من الهندسة بين الإمارات والهند.",
+    dBeacon:"نموذج أولي للفرز بمساعدة الذكاء الاصطناعي مع واجهة MCP — تم بناؤه وإطلاقه وهو مباشر على الويب.",
+    openBeacon:"افتح Beacon ↗",
+    dVault:"ذكاء مستندات آمن يعمل محليًا أولًا: مستنداتك لا تغادر جهازك أبدًا.",
+    openVault:"افتح VaultFind ↗",
+    dJava:"عقد من Java وSpring في المؤسسات — واجهات برمجة وتحديث الأنظمة القديمة وأنظمة يجب أن تبقى عاملة.",
+    hAgents:"وكلاء الذكاء الاصطناعي وMCP",
+    dAgents:"بناء وكلاء ذكاء اصطناعي عملية وأدوات Model Context Protocol تصل النماذج بأنظمة حقيقية.",
+    hLeet:"حلول LeetCode",
+    dLeet:"٣٣٠ حلًا أصليًا بلغة Java، كلها مقبولة — هياكل بيانات وخوارزميات تُمارس علنًا.",
+    dCode:"محتوى هندسي يومي — Java وDSA وSQL وPython/الذكاء الاصطناعي وملاحظات مكتوبة بخط اليد، باسم CodeWithJazz.",
+    hConnect:"جدني على GitHub",
+    dConnect:"مشاريع مفتوحة المصدر وتجارب والكود خلف المشاريع في هذه البطاقات.",
+    emptyText:"لا توجد بطاقات تطابق هذه التصفية. جرّب كلمة أقصر — مثل «Java» أو «Beacon» — أو امسح التصفية لرؤية كل البطاقات من جديد.",
+    clearFilter:"امسح التصفية وأظهر كل البطاقات",
+    footer:"Saurabh Jaju · مهندس برمجيات أول، طيران الإمارات · دبي. هذا الشكل الحركي مدخل مرح — وكل بطاقة متاحة أيضًا بالترتيب في عرض القائمة أعلاه.",
+    statusReset:"تمت إعادة تعيين التخطيط. كل بطاقة عادت إلى مكانها الأول.",
+    statusScatter:"تمت بعثرة البطاقات. اسحب أي بطاقة وارمِها.",
+    statusList:"عرض القائمة يعمل. البطاقات بترتيب القراءة؛ لا حاجة لسحب أي شيء.",
+    statusKinetic:"العرض الحركي يعمل. اسحب البطاقات وارمِها، أو استخدم مفاتيح الأسهم على بطاقة محددة.",
+    statusFilter:n=> n+" من البطاقات تطابق التصفية."
+  }
+};
+const RTL = new Set(["ar"]);
+let lang = "en"; /* English default. Stored choice wins; device locale is never consulted. */
+try { const s = localStorage.getItem("kinetic-lang"); if (s && I18N[s]) lang = s; } catch(e){}
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+function applyLang(next){
+  lang = I18N[next] ? next : "en";
+  document.documentElement.lang = lang;
+  document.documentElement.dir = RTL.has(lang) ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  document.getElementById("lang").value = lang;
+  try { localStorage.setItem("kinetic-lang", lang); } catch(e){}
+  refreshResetState();
+}
+
+/* ================= Theme: Dark / System / Day, persisted ================= */
+let themeChoice = "dark";
+try { const s = localStorage.getItem("kinetic-theme"); if (["dark","system","light"].includes(s)) themeChoice = s; } catch(e){}
+const media = window.matchMedia("(prefers-color-scheme: light)");
+function applyTheme(choice){
+  themeChoice = choice;
+  const effective = choice === "system" ? (media.matches ? "light" : "dark") : choice;
+  document.documentElement.dataset.themeChoice = choice;
+  document.documentElement.dataset.theme = effective;
+  document.querySelectorAll("[data-theme-btn]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.themeBtn === choice)));
+  try { localStorage.setItem("kinetic-theme", choice); } catch(e){}
+}
+media.addEventListener?.("change", () => { if (themeChoice === "system") applyTheme("system"); });
+document.querySelectorAll("[data-theme-btn]").forEach(b =>
+  b.addEventListener("click", () => applyTheme(b.dataset.themeBtn)));
+
+/* ================= Kinetic physics ================= */
+const stage = document.getElementById("stage");
+const cards = [...stage.querySelectorAll(".card")];
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+let view = "kinetic";
+try { const s = localStorage.getItem("kinetic-view"); if (s === "list" || s === "kinetic") view = s; } catch(e){}
+let zTop = 10, moved = false;
+const seen = new Set();
+
+const state = new Map(cards.map(card => [card, {
+  x:0, y:0, vx:0, vy:0, homeX:0, homeY:0, raf:0, dragging:false
+}]));
+
+function stageSize(){ return { w: stage.clientWidth, h: stage.clientHeight }; }
+function clampCard(card){
+  const s = state.get(card), { w, h } = stageSize();
+  s.x = Math.min(Math.max(0, s.x), Math.max(0, w - card.offsetWidth));
+  s.y = Math.min(Math.max(0, s.y), Math.max(0, h - card.offsetHeight));
+}
+function render(card){
+  const s = state.get(card);
+  const tilt = reduced.matches ? 0 : Math.max(-6, Math.min(6, s.vx * 0.35));
+  card.style.transform = "translate(" + s.x + "px," + s.y + "px) rotate(" + tilt + "deg)";
+}
+function layoutHome(announce){
+  const { w, h } = stageSize();
+  cards.forEach(card => {
+    const s = state.get(card);
+    cancelAnimationFrame(s.raf); s.vx = 0; s.vy = 0;
+    s.x = parseFloat(card.dataset.x) * Math.max(0, w - card.offsetWidth);
+    s.y = parseFloat(card.dataset.y) * Math.max(0, h - card.offsetHeight);
+    s.homeX = s.x; s.homeY = s.y;
+    clampCard(card); render(card);
+  });
+  moved = false; refreshResetState();
+  if (announce) setStatus(t("statusReset"));
+}
+function markSeen(card){
+  if (seen.has(card)) return;
+  seen.add(card); card.classList.add("seen");
+  const bar = document.getElementById("progress");
+  bar.max = cards.length; bar.value = seen.size;
+  document.getElementById("progress-text").textContent = seen.size + " / " + cards.length;
+}
+function setStatus(msg){ document.getElementById("status").textContent = msg; }
+
+function refreshResetState(){
+  const btn = document.getElementById("reset"), hint = document.getElementById("reset-hint");
+  if (view === "list"){ btn.disabled = true; hint.textContent = t("resetDisabledList"); }
+  else if (!moved){ btn.disabled = true; hint.textContent = t("resetDisabledHome"); }
+  else { btn.disabled = false; hint.textContent = t("resetReady"); }
+  document.getElementById("shuffle").disabled = view === "list";
+}
+
+/* Throw physics: momentum, friction, wall bounce */
+function throwCard(card){
+  const s = state.get(card);
+  if (reduced.matches){ s.vx = 0; s.vy = 0; render(card); return; } /* no inertia under reduced motion */
+  cancelAnimationFrame(s.raf);
+  const step = () => {
+    const { w, h } = stageSize();
+    s.x += s.vx; s.y += s.vy;
+    s.vx *= 0.94; s.vy *= 0.94;                       /* friction */
+    const maxX = Math.max(0, w - card.offsetWidth), maxY = Math.max(0, h - card.offsetHeight);
+    if (s.x < 0){ s.x = 0; s.vx = Math.abs(s.vx) * 0.72; }        /* bounce: left wall */
+    if (s.x > maxX){ s.x = maxX; s.vx = -Math.abs(s.vx) * 0.72; } /* bounce: right wall */
+    if (s.y < 0){ s.y = 0; s.vy = Math.abs(s.vy) * 0.72; }        /* bounce: top wall */
+    if (s.y > maxY){ s.y = maxY; s.vy = -Math.abs(s.vy) * 0.72; } /* bounce: bottom wall */
+    render(card);
+    if (Math.abs(s.vx) > 0.15 || Math.abs(s.vy) > 0.15) s.raf = requestAnimationFrame(step);
+    else { s.vx = 0; s.vy = 0; render(card); }
+  };
+  s.raf = requestAnimationFrame(step);
+}
+
+cards.forEach(card => {
+  const s = state.get(card);
+  let startX=0, startY=0, cardX=0, cardY=0, lastX=0, lastY=0, lastT=0, dragDist=0;
+
+  card.addEventListener("pointerdown", e => {
+    if (view !== "kinetic") return;
+    if (e.target.closest("a")) return; /* links stay links */
+    s.dragging = true; dragDist = 0;
+    cancelAnimationFrame(s.raf); s.vx = 0; s.vy = 0;
+    startX = lastX = e.clientX; startY = lastY = e.clientY; lastT = performance.now();
+    cardX = s.x; cardY = s.y;
+    card.classList.add("dragging"); card.style.zIndex = ++zTop;
+    card.setPointerCapture(e.pointerId);
+  });
+  card.addEventListener("pointermove", e => {
+    if (!s.dragging) return;
+    const now = performance.now(), dt = Math.max(1, now - lastT);
+    s.vx = (e.clientX - lastX) / dt * 16;   /* velocity in px/frame */
+    s.vy = (e.clientY - lastY) / dt * 16;
+    lastX = e.clientX; lastY = e.clientY; lastT = now;
+    dragDist = Math.max(dragDist, Math.hypot(e.clientX - startX, e.clientY - startY));
+    s.x = cardX + (e.clientX - startX);
+    s.y = cardY + (e.clientY - startY);
+    clampCard(card); render(card);
+  });
+  const release = () => {
+    if (!s.dragging) return;
+    s.dragging = false; card.classList.remove("dragging");
+    if (dragDist > 6){ moved = true; refreshResetState(); throwCard(card); }
+    else { s.vx = 0; s.vy = 0; render(card); }
+    markSeen(card);
+  };
+  card.addEventListener("pointerup", release);
+  card.addEventListener("pointercancel", release);
+  card.addEventListener("click", e => { if (dragDist > 6) e.preventDefault(); markSeen(card); });
+
+  /* Keyboard alternative: arrow keys move a focused card (Shift = bigger step) */
+  card.addEventListener("keydown", e => {
+    if (view !== "kinetic") return;
+    const step = e.shiftKey ? 48 : 16;
+    const moves = { ArrowLeft:[-step,0], ArrowRight:[step,0], ArrowUp:[0,-step], ArrowDown:[0,step] };
+    if (!moves[e.key]) return;
+    e.preventDefault();
+    cancelAnimationFrame(s.raf); s.vx = 0; s.vy = 0;
+    s.x += moves[e.key][0]; s.y += moves[e.key][1];
+    clampCard(card); render(card);
+    moved = true; refreshResetState(); markSeen(card);
+  });
+});
+
+/* Scatter: give every card a random throw from where it sits */
+document.getElementById("shuffle").addEventListener("click", () => {
+  if (view !== "kinetic") return;
+  cards.forEach(card => {
+    if (card.style.display === "none") return;
+    const s = state.get(card);
+    if (reduced.matches){
+      const { w, h } = stageSize();
+      s.x = Math.random() * Math.max(0, w - card.offsetWidth);
+      s.y = Math.random() * Math.max(0, h - card.offsetHeight);
+      render(card);
+    } else {
+      s.vx = (Math.random() * 2 - 1) * 26;
+      s.vy = (Math.random() * 2 - 1) * 20;
+      throwCard(card);
+    }
+  });
+  moved = true; refreshResetState(); setStatus(t("statusScatter"));
+});
+document.getElementById("reset").addEventListener("click", () => layoutHome(true));
+
+/* ================= View toggle (list = accessible alternative) ================= */
+function applyView(next, announce){
+  /* UX rule 4: preserve scroll position across the view switch (and back) */
+  const y = window.scrollY;
+  view = next;
+  stage.classList.toggle("list", view === "list");
+  document.querySelectorAll("[data-view-btn]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.viewBtn === view)));
+  try { localStorage.setItem("kinetic-view", view); } catch(e){}
+  if (view === "kinetic") requestAnimationFrame(() => {
+    if (!moved) layoutHome(false); /* correct home spots even if booted in list view */
+    else cards.forEach(c => { clampCard(c); render(c); });
+  });
+  refreshResetState();
+  requestAnimationFrame(() => window.scrollTo(0, y));
+  if (announce) setStatus(view === "list" ? t("statusList") : t("statusKinetic"));
+}
+document.querySelectorAll("[data-view-btn]").forEach(b =>
+  b.addEventListener("click", () => applyView(b.dataset.viewBtn, true)));
+
+/* ================= Filter + guiding empty state ================= */
+const filterInput = document.getElementById("filter");
+function applyFilter(){
+  const q = filterInput.value.trim().toLowerCase();
+  let shown = 0;
+  cards.forEach(card => {
+    const hay = (card.dataset.search + " " + card.textContent).toLowerCase();
+    const match = !q || hay.includes(q);
+    card.style.display = match ? "" : "none";
+    if (match) shown++;
+  });
+  document.getElementById("empty").classList.toggle("show", shown === 0);
+  if (q) setStatus(t("statusFilter")(shown));
+}
+filterInput.addEventListener("input", applyFilter);
+document.getElementById("clear-filter").addEventListener("click", () => {
+  filterInput.value = ""; applyFilter(); filterInput.focus();
+});
+
+/* ================= Boot ================= */
+document.getElementById("lang").addEventListener("change", e => applyLang(e.target.value));
+applyTheme(themeChoice);
+applyLang(lang);
+applyView(view, false);
+layoutHome(false);
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (view === "kinetic") cards.forEach(c => { clampCard(c); render(c); }); }, 120);
+});
+</script>
+</body>
+</html>
